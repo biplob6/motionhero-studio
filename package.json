@@ -1,0 +1,9 @@
+{
+  "name": "motionhero-vercel-studio",
+  "version": "2.0.0",
+  "description": "Full-Stack AI Motion Graphics & Realistic AI Video Studio with 04 Render & Export (MP4/MOV/WebM)",
+  "type": "module",
+  "scripts": {
+    "dev": "npx vercel dev"
+  }
+}
