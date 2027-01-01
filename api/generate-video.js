@@ -24,28 +24,21 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     const { requestId, modelKey } = req.query;
     const endpoint = MODEL_ENDPOINTS[modelKey];
-    if (!requestId || !endpoint) {
-      return res.status(400).json({ error: 'Missing requestId or invalid modelKey' });
-    }
+    if (!requestId || !endpoint) return res.status(400).json({ error: 'Missing requestId or invalid modelKey' });
     try {
-      const statusRes = await fetch(
-        `https://queue.fal.run/${endpoint}/requests/${requestId}/status`,
-        { headers: { Authorization: `Key ${falKey}` } }
-      );
+      const statusRes = await fetch(`https://queue.fal.run/${endpoint}/requests/${requestId}/status`, {
+        headers: { Authorization: `Key ${falKey}` }
+      });
       const statusData = await statusRes.json();
       if (statusData.status === 'COMPLETED') {
-        const resultRes = await fetch(
-          `https://queue.fal.run/${endpoint}/requests/${requestId}`,
-          { headers: { Authorization: `Key ${falKey}` } }
-        );
+        const resultRes = await fetch(`https://queue.fal.run/${endpoint}/requests/${requestId}`, {
+          headers: { Authorization: `Key ${falKey}` }
+        });
         const resultData = await resultRes.json();
         const videoUrl = resultData?.video?.url || resultData?.data?.video?.url || null;
-        return res.status(200).json({ status: 'COMPLETED', videoUrl, raw: resultData });
+        return res.status(200).json({ status: 'COMPLETED', videoUrl });
       }
-      return res.status(200).json({
-        status: statusData.status || 'IN_PROGRESS',
-        queuePosition: statusData.queue_position ?? null
-      });
+      return res.status(200).json({ status: statusData.status || 'IN_PROGRESS' });
     } catch (err) {
       return res.status(500).json({ error: err.message || 'Polling failed' });
     }
@@ -74,7 +67,7 @@ export default async function handler(req, res) {
       });
       const submitData = await submitRes.json();
       if (!submitRes.ok) {
-        return res.status(submitRes.status).json({ error: submitData?.detail || submitData?.error || 'Failed to submit video job' });
+        return res.status(submitRes.status).json({ error: submitData?.detail || submitData?.error || 'Failed to submit job' });
       }
       return res.status(200).json({ requestId: submitData.request_id, status: 'IN_QUEUE', modelKey });
     } catch (err) {
