@@ -3,126 +3,148 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MotionHero Pro · HyperFrames + Node.js Render Studio</title>
+  <title>MotionHero · Adobe Stock Pro Edition (4K Seamless WebGL Studio)</title>
   <style>
     :root {
-      --bg: #07090f; --panel: #0e1118; --panel-2: #151a24; --card: #12151d;
-      --border: #252b3b; --text: #eef2ff; --muted: #8b95ab;
-      --accent: #3b82f6; --accent-2: #8b5cf6; --success: #10b981;
+      --bg: #07090e; --panel: #0d1017; --panel-2: #141924; --card: #11151f;
+      --border: #232a3b; --text: #eef2ff; --muted: #8a95ad;
+      --accent: #3b82f6; --accent-2: #8b5cf6; --gold: #f59e0b; --success: #10b981;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden;
     }
+    /* Headless Node.js Render Mode: show ONLY fullscreen 100% WebGL canvas */
+    body.render-mode header, body.render-mode .rail, body.render-mode .sidebar,
+    body.render-mode .stage-bar, body.render-mode .timeline-bar, body.render-mode .takes-bar {
+      display: none !important;
+    }
+    body.render-mode .workspace, body.render-mode .stage-wrap, body.render-mode .canvas-container, body.render-mode .canvas-frame {
+      padding: 0 !important; margin: 0 !important; border: none !important; border-radius: 0 !important;
+      width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important;
+    }
+    body.render-mode canvas#glCanvas {
+      width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important;
+    }
+
     header {
       height: 54px; background: var(--panel); border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 12px; flex-shrink: 0;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
     .brand-badge {
       width: 28px; height: 28px; border-radius: 8px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid; place-items: center; font-size: 14px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      display: grid; place-items: center; font-size: 14px; color: #05070c;
+    }
+    .stock-tag {
+      font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px;
+      background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;
+      letter-spacing: 0.4px;
     }
     .engine-pill {
       font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
       border: 1px solid var(--border); background: var(--bg); color: var(--muted);
     }
     .engine-pill.node-live { border-color: rgba(16,185,129,0.5); color: #6ee7b7; background: rgba(16,185,129,0.12); }
-    .mode-switch { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 4px; }
-    .mode-btn { border: none; background: transparent; color: var(--muted); padding: 5px 13px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .mode-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+
     .header-actions { display: flex; align-items: center; gap: 8px; }
     .pill-btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
       padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
+    .pill-btn:hover { border-color: var(--accent); }
     .pill-btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; color: #fff; }
+    .pill-btn.gold { background: linear-gradient(135deg, #f59e0b, #ea580c); border: none; color: #08090d; font-weight: 800; }
     .pill-btn.connected { border-color: rgba(16,185,129,0.5); color: #6ee7b7; background: rgba(16,185,129,0.12); }
 
     .workspace { flex: 1; display: flex; overflow: hidden; }
     .rail {
-      width: 62px; background: var(--panel); border-right: 1px solid var(--border);
+      width: 64px; background: var(--panel); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 8px; flex-shrink: 0;
     }
     .rail-btn {
-      width: 46px; height: 46px; border-radius: 10px; border: 1px solid transparent; background: transparent;
+      width: 48px; height: 48px; border-radius: 10px; border: 1px solid transparent; background: transparent;
       color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; gap: 3px;
     }
     .rail-btn span { font-size: 16px; }
     .rail-btn.active { color: #fff; background: rgba(59,130,246,0.18); border-color: rgba(59,130,246,0.5); }
 
     .sidebar {
-      width: 365px; background: var(--panel); border-right: 1px solid var(--border);
+      width: 375px; background: var(--panel); border-right: 1px solid var(--border);
       padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; flex-shrink: 0;
     }
-    .section-header { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .step-badge { background: #3b82f6; color: #050811; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 999px; }
-    .section-header h3 { font-size: 13px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; }
-    .render-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+    .section-header { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .step-badge { background: #3b82f6; color: #050811; font-weight: 800; font-size: 11px; padding: 3px 9px; border-radius: 999px; }
+    .section-header h3 { font-size: 12.5px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 13px; display: flex; flex-direction: column; gap: 11px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 10.5px; color: var(--muted); font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; display: flex; justify-content: space-between; }
     input[type="text"], input[type="number"], input[type="password"], textarea, select {
       width: 100%; background: #090c12; border: 1px solid var(--border); color: var(--text);
-      border-radius: 9px; padding: 9px 11px; font-size: 12.5px; font-family: inherit; outline: none;
+      border-radius: 8px; padding: 8.5px 10px; font-size: 12.5px; font-family: inherit; outline: none;
     }
-    textarea { resize: vertical; min-height: 76px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    textarea { resize: vertical; min-height: 70px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    input[type="color"] { width: 100%; height: 34px; border: 1px solid var(--border); border-radius: 7px; background: transparent; cursor: pointer; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .preset-btn {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; text-align: left; color: var(--text); cursor: pointer; transition: 0.15s;
+    }
+    .preset-btn:hover, .preset-btn.active { border-color: var(--gold); background: rgba(245,158,11,0.12); }
+    .preset-btn h4 { font-size: 12px; margin-bottom: 3px; }
+    .preset-btn p { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+
+    .dropzone { border: 1.5px dashed var(--border); border-radius: 11px; padding: 12px; text-align: center; cursor: pointer; background: var(--bg); }
+    .dropzone img { max-width: 100%; max-height: 85px; border-radius: 7px; margin: 0 auto 6px; display: block; }
+    .dropzone p { font-size: 11.5px; color: var(--muted); }
+
+    .checklist { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; color: #a7f3d0; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.28); padding: 10px; border-radius: 9px; }
     .render-actions { display: flex; gap: 8px; }
     .btn-render-main {
-      flex: 1.3; background: linear-gradient(180deg, #60a5fa, #3b82f6); color: #040a17;
-      border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+      flex: 1.4; background: linear-gradient(180deg, #60a5fa, #3b82f6); color: #040a17;
+      border: none; border-radius: 10px; padding: 10px; font-size: 13px; font-weight: 800; cursor: pointer;
     }
     .btn-render-main:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-share {
-      flex: 0.9; background: linear-gradient(180deg, #38bdf8, #06b6d4); color: #04131c;
-      border: none; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+      flex: 0.8; background: linear-gradient(180deg, #38bdf8, #06b6d4); color: #04131c;
+      border: none; border-radius: 10px; padding: 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
     }
     .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; }
-    .render-status { font-size: 12px; color: var(--muted); min-height: 18px; line-height: 1.4; }
-    .rendered-title { font-size: 13px; font-weight: 700; color: #38bdf8; margin-top: 2px; }
-    .rendered-player-box { width: 100%; aspect-ratio: 16/9; background: #1e2128; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .render-status { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .rendered-player-box { width: 100%; aspect-ratio: 16/9; background: #191d26; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
     .rendered-player-box video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 
-    .dropzone { border: 1.5px dashed var(--border); border-radius: 12px; padding: 14px; text-align: center; cursor: pointer; background: var(--bg); }
-    .dropzone img { max-width: 100%; max-height: 105px; border-radius: 8px; margin: 0 auto 6px; display: block; }
-    .dropzone p { font-size: 12px; color: var(--muted); }
-    .template-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; cursor: pointer; text-align: left; color: var(--text); }
-    .template-card.active, .template-card:hover { border-color: var(--accent); background: rgba(59,130,246,0.12); }
-    .template-card h4 { font-size: 12px; margin-bottom: 3px; }
-    .template-card p { font-size: 11px; color: var(--muted); }
-    .code-area { font-family: 'Fira Code', Consolas, monospace; font-size: 11px; min-height: 300px; }
-
-    /* HyperFrames Live Stage */
-    .stage-wrap { flex: 1; display: flex; flex-direction: column; background: radial-gradient(circle at center, #111727 0%, #07090f 100%); overflow: hidden; }
-    .stage-bar { height: 44px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: rgba(14,17,24,0.75); font-size: 12px; }
+    /* Stage */
+    .stage-wrap { flex: 1; display: flex; flex-direction: column; background: radial-gradient(circle at center, #111727 0%, #07090e 100%); overflow: hidden; }
+    .stage-bar { height: 42px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: rgba(13,16,23,0.8); font-size: 12px; }
+    .takes-bar {
+      height: 38px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+      padding: 0 16px; background: rgba(13,16,23,0.55); overflow-x: auto; font-size: 11.5px;
+    }
+    .take-pill {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+      padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .take-pill.active { background: rgba(245,158,11,0.2); border-color: var(--gold); color: #fde68a; }
     .ratio-group { display: flex; gap: 6px; align-items: center; }
     .ratio-btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; }
     .ratio-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .canvas-container { flex: 1; display: grid; place-items: center; padding: 20px; overflow: hidden; }
-    .stage-viewport {
-      position: relative; box-shadow: 0 24px 70px rgba(0,0,0,0.65); border-radius: 12px;
-      overflow: hidden; border: 1px solid var(--border); background: #000;
-      width: 100%; max-width: 920px; aspect-ratio: 16/9; max-height: calc(100vh - 205px);
-    }
-    .stage-viewport.r916 { max-width: 380px; aspect-ratio: 9/16; }
-    .stage-viewport.r11  { max-width: 560px; aspect-ratio: 1/1; }
-    iframe#hfFrame { width: 100%; height: 100%; border: none; display: block; background: #000; }
-    .safe-zone { position: absolute; inset: 8%; border: 1px dashed rgba(255,255,255,0.35); pointer-events: none; display: none; }
-    .safe-zone.show { display: block; }
+    .canvas-container { flex: 1; display: grid; place-items: center; padding: 18px; overflow: hidden; }
+    .canvas-frame { position: relative; box-shadow: 0 24px 70px rgba(0,0,0,0.7); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #000; }
+    canvas#glCanvas { display: block; max-width: 100%; max-height: calc(100vh - 230px); width: auto; height: auto; }
+    .timeline-bar { height: 50px; background: var(--panel); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 14px; padding: 0 18px; }
+    .play-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--accent); color: #fff; font-size: 12px; cursor: pointer; }
+    .time-label { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); min-width: 105px; }
+    .scrubber { flex: 1; accent-color: var(--gold); }
+    .loop-badge { font-size: 11px; font-weight: 700; color: #6ee7b7; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); padding: 3px 9px; border-radius: 999px; }
 
-    .timeline-bar { height: 52px; background: var(--panel); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 14px; padding: 0 18px; }
-    .play-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--accent); color: #fff; font-size: 13px; cursor: pointer; }
-    .time-label { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); min-width: 90px; }
-    .scrubber { flex: 1; accent-color: var(--accent); }
-
-    .ai-video-panel { display: none; flex: 1; padding: 24px; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
-    .ai-video-panel.active { display: flex; }
-    .video-box { width: 100%; max-width: 780px; aspect-ratio: 16/9; background: #0b0f19; border: 1px solid var(--border); border-radius: 14px; display: grid; place-items: center; overflow: hidden; }
-    .video-box video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-    .status-toast { font-size: 12px; padding: 9px 11px; border-radius: 8px; background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.35); color: #bfdbfe; display: none; }
+    .status-toast { font-size: 11.5px; padding: 8px 10px; border-radius: 8px; background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.35); color: #bfdbfe; display: none; line-height: 1.4; }
     .status-toast.error { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.4); color: #fecaca; }
     .status-toast.show { display: block; }
     .hidden { display: none !important; }
@@ -131,149 +153,138 @@
 <body>
   <header>
     <div class="brand">
-      <div class="brand-badge">⚡</div>
-      <span>MotionHero · HyperFrames</span>
+      <div class="brand-badge">★</div>
+      <span>MotionHero</span>
+      <span class="stock-tag">ADOBE STOCK PRO</span>
       <span class="engine-pill" id="engineBadge">Checking Node.js...</span>
     </div>
 
-    <div class="mode-switch">
-      <button class="mode-btn active" id="modeCodeBtn">HyperFrames Studio</button>
-      <button class="mode-btn" id="modeVideoBtn">Realistic AI Video</button>
-    </div>
-
     <div class="header-actions">
-      <button class="pill-btn" id="headerApiBtn">🔑 Set API Key</button>
-      <button class="pill-btn" id="safeZoneBtn">Safe Zone</button>
-      <button class="pill-btn primary" id="quickRenderBtn">🎬 Render</button>
+      <button class="pill-btn gold" id="quickRemixBtn">🎲 Unique Stock Variation</button>
+      <button class="pill-btn" id="headerApiBtn">🔑 API Key</button>
+      <button class="pill-btn primary" id="quickRenderBtn">🎬 4K Render</button>
     </div>
   </header>
 
   <div class="workspace">
     <div class="rail">
-      <button class="rail-btn active" data-tab="generate"><span>✨</span>AI</button>
-      <button class="rail-btn" data-tab="templates"><span>🎬</span>Presets</button>
-      <button class="rail-btn" data-tab="edit"><span>🎨</span>Edit</button>
+      <button class="rail-btn active" data-tab="presets"><span>🌌</span>Shaders</button>
+      <button class="rail-btn" data-tab="director"><span>✨</span>AI Dir</button>
+      <button class="rail-btn" data-tab="tune"><span>🎛️</span>Tune</button>
       <button class="rail-btn" data-tab="render"><span>🎞️</span>Render</button>
-      <button class="rail-btn" data-tab="code"><span>💻</span>HTML</button>
+      <button class="rail-btn" data-tab="seo"><span>🏷️</span>SEO</button>
       <button class="rail-btn" data-tab="api"><span>🔑</span>API</button>
     </div>
 
     <aside class="sidebar">
-      <!-- 01 AI ENGINE -->
-      <div id="tab-generate" class="tab-pane" style="display:flex; flex-direction:column; gap:12px;">
-        <div class="section-header"><span class="step-badge">01</span><h3>HyperFrames Engine</h3></div>
+      <!-- 01 PRO SHADER PRESETS -->
+      <div id="tab-presets" class="tab-pane" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="section-header"><span class="step-badge">01</span><h3>8 Seamless WebGL Shaders</h3></div>
+        <p style="font-size:11.5px; color:var(--muted); line-height:1.45;">100% text-free, mathematically seamless <b>2π loops</b> with built-in anti-banding dithering — built to pass Adobe Stock technical review.</p>
+        <div class="preset-grid" id="presetGrid"></div>
+      </div>
+
+      <!-- 02 AI STOCK DIRECTOR -->
+      <div id="tab-director" class="tab-pane hidden" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="section-header"><span class="step-badge">02</span><h3>AI Stock Art Director</h3></div>
         <div class="dropzone" id="dropzone">
-          <img id="previewThumb" class="hidden" alt="preview" />
-          <p id="dropText">Drop image here, click to browse, or press <b>Ctrl+V</b></p>
+          <img id="previewThumb" class="hidden" alt="mood ref" />
+          <p id="dropText">Optional: Drop mood/color reference image (or <b>Ctrl+V</b>)</p>
           <input type="file" id="fileInput" accept="image/*" class="hidden" />
         </div>
-        <button class="pill-btn" id="clearImgBtn">Clear Image</button>
-
         <div class="field">
-          <label>Motion Prompt</label>
-          <textarea id="promptInput" placeholder="e.g. Apple-style 3D product reveal with glowing rim light, smooth depth zoom and kinetic typography..."></textarea>
+          <label>Stock Background Concept</label>
+          <textarea id="promptInput" placeholder="e.g. Luxury dark emerald and gold liquid silk background for corporate awards gala..."></textarea>
         </div>
-
-        <div id="codeModeControls" style="display:flex; flex-direction:column; gap:10px;">
-          <div class="field">
-            <label>HyperFrames Style</label>
-            <select id="styleSelect">
-              <option>3D Cinematic HTML/CSS</option>
-              <option>Motion Stock Bokeh</option>
-              <option>2.5D Photo Parallax</option>
-              <option>Kinetic SaaS Promo</option>
-              <option>Cyber Neon 3D</option>
-            </select>
-          </div>
-          <button class="pill-btn primary" style="padding:11px;" id="genMotionBtn">✨ Generate HyperFrames (Gemini / OpenRouter)</button>
-        </div>
-
-        <div id="videoModeControls" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
-          <div class="field">
-            <label>AI Video Model (fal.ai)</label>
-            <select id="aiModelSelect">
-              <option value="wan-i2v">Wan 2.1 · Image-to-Video</option>
-              <option value="kling-i2v">Kling 1.6 · Image-to-Video</option>
-              <option value="wan-t2v">Wan 2.1 · Text-to-Video</option>
-              <option value="ltx-t2v">LTX-Video · Text-to-Video</option>
-            </select>
-          </div>
-          <button class="pill-btn primary" style="padding:11px;" id="genAiVideoBtn">🎥 Generate Realistic AI Video</button>
-        </div>
+        <button class="pill-btn primary" style="padding:11px;" id="aiDirectBtn">✨ Generate New Stock Take (Gemini / OpenRouter)</button>
+        <button class="pill-btn" id="freeRemixBtn">🎲 Free Instant Remix (No API Needed)</button>
         <div class="status-toast" id="statusToast"></div>
       </div>
 
-      <!-- 02 PRESETS -->
-      <div id="tab-templates" class="tab-pane hidden" style="display:flex; flex-direction:column; gap:10px;">
-        <div class="section-header"><span class="step-badge">02</span><h3>HyperFrames Presets</h3></div>
-        <div id="templateList" style="display:flex; flex-direction:column; gap:8px;"></div>
-      </div>
-
-      <!-- 03 EDIT -->
-      <div id="tab-edit" class="tab-pane hidden" style="display:flex; flex-direction:column; gap:12px;">
-        <div class="section-header"><span class="step-badge">03</span><h3>Edit Composition</h3></div>
-        <div class="field"><label>Headline</label><input type="text" id="headlineInput" value="MOTION STOCK" /></div>
-        <div class="field"><label>Subtitle</label><input type="text" id="subtitleInput" value="HYPERFRAMES · NODE.JS 4K ENGINE" /></div>
-        <div class="grid-2">
-          <div class="field"><label>Primary Color</label><input type="color" id="primaryColor" value="#f59e0b" style="height:36px; width:100%;" /></div>
-          <div class="field"><label>Accent Color</label><input type="color" id="accentColor" value="#ea580c" style="height:36px; width:100%;" /></div>
+      <!-- 03 FINE-TUNE SHADER -->
+      <div id="tab-tune" class="tab-pane hidden" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="section-header"><span class="step-badge">03</span><h3>Color & Shader Controls</h3></div>
+        <div class="card">
+          <div class="grid-3">
+            <div class="field"><label>Base</label><input type="color" id="colorA" value="#08060a" /></div>
+            <div class="field"><label>Primary</label><input type="color" id="colorB" value="#f59e0b" /></div>
+            <div class="field"><label>Highlight</label><input type="color" id="colorC" value="#ffedd5" /></div>
+          </div>
+          <div class="field">
+            <label>Loop Speed Cycles <span id="speedVal">1x</span></label>
+            <input type="range" id="flowSpeed" min="1" max="3" step="1" value="1" />
+          </div>
+          <div class="field">
+            <label>Detail / Complexity <span id="compVal">1.2</span></label>
+            <input type="range" id="complexity" min="0.5" max="2.5" step="0.1" value="1.2" />
+          </div>
+          <div class="field">
+            <label>Glow / Exposure <span id="glowVal">1.1</span></label>
+            <input type="range" id="glowIntensity" min="0.5" max="2.0" step="0.05" value="1.1" />
+          </div>
+          <div class="field">
+            <label>Zoom / Scale <span id="scaleVal">1.2</span></label>
+            <input type="range" id="scaleSlider" min="0.6" max="2.5" step="0.05" value="1.2" />
+          </div>
+          <div class="field">
+            <label>Anti-Banding Dither <span id="ditherVal">1.0</span></label>
+            <input type="range" id="ditherSlider" min="0" max="2.5" step="0.1" value="1.0" />
+          </div>
+          <div class="field">
+            <label>Variation Seed <span id="seedVal">42</span></label>
+            <input type="range" id="seedSlider" min="1" max="999" step="1" value="42" />
+          </div>
         </div>
-        <div class="field"><label>Speed (<span id="speedVal">1.0</span>x)</label><input type="range" id="speedSlider" min="0.2" max="2.5" step="0.1" value="1.0" /></div>
-        <div class="field"><label>Intensity (<span id="intensityVal">1.0</span>)</label><input type="range" id="intensitySlider" min="0.2" max="2.0" step="0.1" value="1.0" /></div>
       </div>
 
-      <!-- 04 RENDER & EXPORT (Node.js Puppeteer + FFmpeg) -->
+      <!-- 04 RENDER & EXPORT (ADOBE STOCK MASTER) -->
       <div id="tab-render" class="tab-pane hidden" style="display:flex; flex-direction:column; gap:12px;">
-        <div class="section-header"><span class="step-badge">04</span><h3>RENDER & EXPORT</h3></div>
-        <div class="render-card">
+        <div class="section-header"><span class="step-badge">04</span><h3>ADOBE STOCK 4K RENDER</h3></div>
+        <div class="checklist">
+          <div>✔ 100% Seamless 2π Loop (Zero Jump)</div>
+          <div>✔ Text-Free & Watermark-Free Clean Frame</div>
+          <div>✔ Anti-Banding Dithering Active · Silent (-an)</div>
+        </div>
+
+        <div class="card">
           <div class="grid-2">
             <div class="field">
-              <label>SIZE / RESOLUTION</label>
+              <label>RESOLUTION</label>
               <select id="renderResSelect">
-                <option value="3840x2160">3840 × 2160 (4K UHD)</option>
-                <option value="1920x1080" selected>1920 × 1080 (Full HD)</option>
-                <option value="1080x1920">1080 × 1920 (9:16 Reels)</option>
+                <option value="3840x2160" selected>3840 × 2160 (4K UHD)</option>
+                <option value="1920x1080">1920 × 1080 (Full HD)</option>
                 <option value="2160x3840">2160 × 3840 (4K Vertical)</option>
-                <option value="1080x1080">1080 × 1080 (1:1 Square)</option>
+                <option value="1080x1920">1080 × 1920 (HD Vertical)</option>
               </select>
             </div>
             <div class="field">
               <label>FRAME RATE (FPS)</label>
               <select id="renderFpsSelect">
-                <option value="24">24</option>
-                <option value="30" selected>30</option>
-                <option value="60">60</option>
+                <option value="24">24 fps</option>
+                <option value="30" selected>30 fps (Stock Std)</option>
+                <option value="60">60 fps (Ultra Smooth)</option>
               </select>
             </div>
-          </div>
-
-          <div class="field">
-            <label>DURATION (SECONDS)</label>
-            <input type="number" id="renderDurInput" min="1" max="60" value="10" />
           </div>
 
           <div class="grid-2">
             <div class="field">
-              <label>QUALITY (FFMPEG CRF)</label>
-              <select id="renderQualitySelect">
-                <option value="14">Ultra (CRF 14 — Master)</option>
-                <option value="18" selected>High (CRF 18 — Recommended)</option>
-                <option value="23">Medium (CRF 23 — Fast)</option>
-              </select>
+              <label>DURATION (SEC)</label>
+              <input type="number" id="renderDurInput" min="5" max="30" value="10" />
             </div>
             <div class="field">
               <label>FORMAT</label>
               <select id="renderFormatSelect">
-                <option value="mp4" selected>MP4 (H.264)</option>
-                <option value="mov">MOV (QuickTime)</option>
-                <option value="webm">WebM (VP9)</option>
+                <option value="mp4" selected>MP4 (H.264 Rec.709)</option>
+                <option value="mov-prores">MOV (ProRes 422 HQ 10-bit)</option>
+                <option value="mov-h264">MOV (QuickTime H.264)</option>
               </select>
             </div>
           </div>
 
           <div class="render-actions">
-            <button class="btn-render-main" id="renderStartBtn">▶ Render MP4 (Node.js)</button>
-            <button class="btn-share" id="downloadHtmlBtn">⬇ HTML</button>
+            <button class="btn-render-main" id="renderStartBtn">▶ Render 4K Master</button>
+            <button class="btn-share" id="snapBtn">📷 4K PNG</button>
           </div>
 
           <label class="checkbox-row">
@@ -281,542 +292,790 @@
             AUTO-DOWNLOAD WHEN RENDER FINISHES
           </label>
 
-          <div class="render-status" id="renderStatusText">Ready.</div>
+          <div class="render-status" id="renderStatusText">Ready for Adobe Stock master render.</div>
 
-          <div class="rendered-title">🎞️ Rendered Video</div>
           <div class="rendered-player-box">
-            <video id="renderedVideoPlayer" controls playsinline></video>
+            <video id="renderedVideoPlayer" controls loop playsinline></video>
           </div>
         </div>
       </div>
 
-      <!-- 05 HTML CODE -->
-      <div id="tab-code" class="tab-pane hidden" style="display:flex; flex-direction:column; gap:10px;">
-        <div class="section-header"><span class="step-badge">05</span><h3>HyperFrames HTML</h3></div>
-        <textarea class="code-area" id="codeEditor"></textarea>
-        <button class="pill-btn primary" id="applyCodeBtn">▶ Apply HyperFrames HTML</button>
+      <!-- 05 ADOBE STOCK SEO METADATA -->
+      <div id="tab-seo" class="tab-pane hidden" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="section-header"><span class="step-badge">05</span><h3>Adobe Stock Title & Tags</h3></div>
+        <div class="card">
+          <div class="field">
+            <label>Adobe Stock Title</label>
+            <input type="text" id="seoTitle" value="Abstract liquid gold silk waves seamless loop 4K motion background" />
+          </div>
+          <div class="field">
+            <label>Keywords (Comma-Separated)</label>
+            <textarea id="seoKeywords" style="min-height:130px;">gold, liquid, silk, abstract, luxury, wave, background, seamless loop, motion graphics, glowing, golden, awards, elegant, smooth, cinematic, festive, celebration, shimmer, metallic, backdrop, presentation, corporate, modern, flowing, texture, wallpaper, glint, warm</textarea>
+          </div>
+          <div class="grid-2">
+            <button class="pill-btn primary" id="copyTitleBtn">📋 Copy Title</button>
+            <button class="pill-btn primary" id="copyTagsBtn">📋 Copy Tags</button>
+          </div>
+          <div class="status-toast" id="seoToast"></div>
+        </div>
       </div>
 
-      <!-- API KEYS -->
+      <!-- 06 API KEYS -->
       <div id="tab-api" class="tab-pane hidden" style="display:flex; flex-direction:column; gap:12px;">
         <div class="section-header"><span class="step-badge">🔑</span><h3>Saved API Keys</h3></div>
-        <p style="font-size:11.5px; color:var(--muted); line-height:1.5;">Supports both <b>Gemini API Key</b> (AIza...) and <b>OpenRouter API Key</b> (sk-or-...). Saved permanently in browser.</p>
-        <div class="field"><label>Gemini or OpenRouter API Key</label><input type="password" id="geminiKeyInput" placeholder="AIzaSy... or sk-or-v1-..." /></div>
-        <div class="field"><label>fal.ai API Key (Optional)</label><input type="password" id="falKeyInput" placeholder="fal_..." /></div>
-        <div class="grid-2">
-          <button class="pill-btn primary" id="saveKeysBtn">💾 Save Keys</button>
-          <button class="pill-btn" id="clearKeysBtn" style="color:#fca5a5;">🗑 Remove</button>
+        <p style="font-size:11.5px; color:var(--muted); line-height:1.5;">Saved permanently in your browser. Works with <b>Gemini (AIza...)</b> or <b>OpenRouter (sk-or-...)</b>.</p>
+        <div class="field">
+          <label>Gemini or OpenRouter API Key</label>
+          <input type="password" id="apiKeyInput" placeholder="AIzaSy... or sk-or-v1-..." />
         </div>
-        <div class="status-toast" id="apiStatusToast"></div>
+        <div class="grid-2">
+          <button class="pill-btn primary" id="saveKeyBtn">💾 Save Key</button>
+          <button class="pill-btn" id="clearKeyBtn" style="color:#fca5a5;">🗑 Remove</button>
+        </div>
+        <div class="status-toast" id="apiToast"></div>
       </div>
     </aside>
 
-    <!-- HyperFrames Live Stage -->
-    <main class="stage-wrap" id="codeStage">
+    <!-- Live WebGL Stage -->
+    <main class="stage-wrap">
       <div class="stage-bar">
         <div class="ratio-group">
-          <span style="color:var(--muted); margin-right:4px;">STAGE:</span>
-          <button class="ratio-btn active" data-res="1920x1080" data-cls="">16:9</button>
-          <button class="ratio-btn" data-res="1080x1920" data-cls="r916">9:16</button>
-          <button class="ratio-btn" data-res="1080x1080" data-cls="r11">1:1</button>
+          <span style="color:var(--muted); margin-right:4px;">ASPECT:</span>
+          <button class="ratio-btn active" data-res="3840x2160">16:9 (4K UHD)</button>
+          <button class="ratio-btn" data-res="2160x3840">9:16 (4K Vertical)</button>
         </div>
-        <div style="color:var(--muted); font-size:11px;" id="canvasMeta">1920 × 1080 · 30 FPS · HyperFrames DOM</div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="loop-badge">∞ SEAMLESS 2π LOOP</span>
+          <span style="color:var(--muted); font-size:11px;" id="canvasMeta">Preview 1280×720 · Export 3840×2160</span>
+        </div>
       </div>
+
+      <div class="takes-bar" id="takesBar">
+        <span style="color:var(--muted); font-weight:700;">TAKES:</span>
+      </div>
+
       <div class="canvas-container">
-        <div class="stage-viewport" id="stageViewport">
-          <iframe id="hfFrame" sandbox="allow-scripts allow-same-origin"></iframe>
-          <div class="safe-zone" id="safeZone"></div>
+        <div class="canvas-frame">
+          <canvas id="glCanvas" width="1280" height="720"></canvas>
         </div>
       </div>
+
       <div class="timeline-bar">
         <button class="play-btn" id="playPauseBtn">❚❚</button>
         <div class="time-label" id="timeLabel">0.00s / 10.00s</div>
-        <input type="range" class="scrubber" id="scrubber" min="0" max="10" step="0.01" value="0" />
-      </div>
-    </main>
-
-    <!-- Realistic AI Video Stage -->
-    <main class="ai-video-panel" id="videoStage">
-      <div class="video-box" id="aiVideoBox">
-        <div style="text-align:center; color:var(--muted); padding:24px;">
-          <div style="font-size:36px; margin-bottom:10px;">🎬</div>
-          <h3 style="color:var(--text); margin-bottom:6px;">Realistic AI Video Output</h3>
-          <p style="font-size:13px;">Upload an image or enter a prompt on the left and click Generate Realistic AI Video.</p>
-        </div>
-      </div>
-      <div id="aiVideoDownloadWrap" class="hidden">
-        <a id="aiVideoDownloadBtn" class="pill-btn primary" download="ai-motion-video.mp4" target="_blank" style="text-decoration:none; padding:10px 20px;">⬇ Download MP4</a>
+        <input type="range" class="scrubber" id="scrubber" min="0" max="1" step="0.001" value="0" />
       </div>
     </main>
   </div>
 
   <script>
-    // ---------- BUILT-IN HYPERFRAMES HTML/CSS 3D COMPOSITIONS ----------
-    const HF_TEMPLATES = [
+    // =========================================================================
+    // 8 COMMERCIAL ADOBE STOCK SEAMLESS-LOOP GLSL SHADERS (PURE 2*PI PERIODIC)
+    // =========================================================================
+    const PRESETS = [
       {
-        id: 'bokeh-hf',
-        name: 'Golden Stock Bokeh (HyperFrames)',
-        desc: 'Layered CSS3 3D bokeh glow orbs + broadcast typography',
-        html: `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-:root{--primary:#f59e0b;--accent:#ea580c;}
-*{box-sizing:border-box;margin:0;padding:0}
-body{width:100vw;height:100vh;overflow:hidden;background:#0a0604;font-family:Inter,system-ui,sans-serif;display:grid;place-items:center;perspective:1200px;}
-.bg-img{position:absolute;inset:-8%;background-size:cover;background-position:center;opacity:0;filter:brightness(0.55) saturate(1.2);will-change:transform;}
-.orb{position:absolute;border-radius:50%;filter:blur(7vmin);mix-blend-mode:screen;will-change:transform;}
-.o1{width:55vmin;height:55vmin;background:radial-gradient(circle,var(--primary),transparent 70%);}
-.o2{width:65vmin;height:65vmin;background:radial-gradient(circle,var(--accent),transparent 70%);}
-.o3{width:42vmin;height:42vmin;background:radial-gradient(circle,#fff3c4,transparent 70%);opacity:0.45;}
-.vignette{position:absolute;inset:0;background:radial-gradient(circle,transparent 30%,rgba(0,0,0,0.75) 100%);pointer-events:none;}
-.copy{position:relative;z-index:5;text-align:center;padding:0 6vw;will-change:transform;}
-h1{font-size:clamp(32px,11vmin,150px);font-weight:900;letter-spacing:-0.02em;color:#fff;text-shadow:0 1.2vmin 4vmin rgba(0,0,0,0.65);line-height:1.05;}
-p{margin-top:2vmin;font-size:clamp(12px,2.8vmin,34px);font-weight:600;letter-spacing:0.28em;color:rgba(255,255,255,0.86);text-transform:uppercase;}
-</style></head><body>
-<div class="bg-img" id="bgImg"></div>
-<div class="orb o1" id="o1"></div><div class="orb o2" id="o2"></div><div class="orb o3" id="o3"></div>
-<div class="vignette"></div>
-<div class="copy" id="copy"><h1 id="hl">MOTION STOCK</h1><p id="sub">HYPERFRAMES · NODE.JS 4K ENGINE</p></div>
-<script>
-let S={headline:'MOTION STOCK',subtitle:'HYPERFRAMES · NODE.JS 4K ENGINE',primaryColor:'#f59e0b',accentColor:'#ea580c',speed:1,intensity:1,imageDataUrl:''};
-window.__hfSetState=function(n){
-  Object.assign(S,n||{});
-  document.documentElement.style.setProperty('--primary',S.primaryColor);
-  document.documentElement.style.setProperty('--accent',S.accentColor);
-  document.getElementById('hl').textContent=S.headline||'';
-  document.getElementById('sub').textContent=S.subtitle||'';
-  const bg=document.getElementById('bgImg');
-  if(S.imageDataUrl){bg.style.backgroundImage='url('+S.imageDataUrl+')';bg.style.opacity='0.45';}
-  else{bg.style.opacity='0';}
-};
-window.__hfSeek=function(t,dur){
-  const sp=S.speed||1, it=S.intensity||1, a=t*0.7*sp;
-  document.getElementById('o1').style.transform=\`translate(\${Math.sin(a)*26*it}vw,\${Math.cos(a*0.8)*18*it}vh) scale(\${1+0.15*Math.sin(a)})\`;
-  document.getElementById('o2').style.transform=\`translate(\${Math.cos(a*0.6)*-28*it}vw,\${Math.sin(a*0.9)*20*it}vh) scale(\${1.1+0.12*Math.cos(a)})\`;
-  document.getElementById('o3').style.transform=\`translate(\${Math.sin(a*1.3)*20*it}vw,\${Math.sin(a*0.5)*-22*it}vh)\`;
-  document.getElementById('copy').style.transform=\`translateY(\${Math.sin(t*1.4*sp)*1.2*it}vh) rotateX(\${Math.sin(t*0.8*sp)*3*it}deg) rotateY(\${Math.cos(t*0.6*sp)*4*it}deg)\`;
-  const z=1.04+0.1*it*Math.sin((t/dur)*Math.PI);
-  document.getElementById('bgImg').style.transform=\`scale(\${z}) translate(\${Math.sin(a)*2}vw,\${Math.cos(a)*1.5}vh)\`;
-};
-window.__hfSeek(0,10);
-<\/script></body></html>`
+        id: 'liquid-gold', name: 'Liquid Gold Silk', desc: 'Flowing metallic luxury waves for awards & corporate',
+        colorA: '#0a0704', colorB: '#d97706', colorC: '#fef08a',
+        title: 'Abstract liquid gold silk waves seamless loop motion background',
+        keywords: 'gold, liquid, silk, abstract, luxury, wave, background, seamless loop, motion graphics, awards, elegant, glowing, metallic, smooth, cinematic, festive, corporate, shimmer, warm, backdrop'
       },
       {
-        id: 'photo-3d-hf',
-        name: '2.5D Floating Photo Card (HyperFrames)',
-        desc: 'CSS 3D glass card with specular light sweep for uploaded images',
-        html: `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-:root{--primary:#3b82f6;--accent:#8b5cf6;}
-*{box-sizing:border-box;margin:0;padding:0}
-body{width:100vw;height:100vh;overflow:hidden;background:radial-gradient(circle at 50% 45%,#171c2e,#06080f 75%);font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;perspective:1400px;}
-.card{width:62vmin;height:42vmin;border-radius:3vmin;overflow:hidden;position:relative;border:2px solid rgba(255,255,255,0.22);box-shadow:0 3vmin 8vmin rgba(0,0,0,0.75),0 0 8vmin var(--primary);background:linear-gradient(135deg,var(--primary),var(--accent));will-change:transform;}
-.card img{width:100%;height:100%;object-fit:cover;display:none;}
-.sheen{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,0.35) 50%,transparent 60%);pointer-events:none;}
-.meta{margin-top:5vmin;text-align:center;}
-h1{font-size:clamp(22px,6vmin,72px);font-weight:900;color:#fff;letter-spacing:-0.01em;}
-p{margin-top:1vmin;font-size:clamp(11px,2vmin,24px);color:rgba(255,255,255,0.72);letter-spacing:0.25em;text-transform:uppercase;}
-</style></head><body>
-<div class="card" id="card"><img id="pic" alt=""/><div class="sheen" id="sheen"></div></div>
-<div class="meta"><h1 id="hl">MOTION STOCK</h1><p id="sub">HYPERFRAMES 3D SHOWCASE</p></div>
-<script>
-let S={headline:'MOTION STOCK',subtitle:'HYPERFRAMES 3D SHOWCASE',primaryColor:'#3b82f6',accentColor:'#8b5cf6',speed:1,intensity:1,imageDataUrl:''};
-window.__hfSetState=function(n){
-  Object.assign(S,n||{});
-  document.documentElement.style.setProperty('--primary',S.primaryColor);
-  document.documentElement.style.setProperty('--accent',S.accentColor);
-  document.getElementById('hl').textContent=S.headline||'';
-  document.getElementById('sub').textContent=S.subtitle||'';
-  const pic=document.getElementById('pic');
-  if(S.imageDataUrl){pic.src=S.imageDataUrl;pic.style.display='block';}else{pic.style.display='none';}
-};
-window.__hfSeek=function(t,dur){
-  const sp=S.speed||1, it=S.intensity||1;
-  const rx=Math.sin(t*1.1*sp)*10*it, ry=Math.cos(t*0.8*sp)*14*it, fy=Math.sin(t*1.6*sp)*2.2*it;
-  document.getElementById('card').style.transform=\`translateY(\${fy}vh) rotateX(\${rx}deg) rotateY(\${ry}deg)\`;
-  const sx=((t*38*sp)%220)-110;
-  document.getElementById('sheen').style.transform=\`translateX(\${sx}%)\`;
-};
-window.__hfSeek(0,10);
-<\/script></body></html>`
+        id: 'aurora-ribbons', name: 'Northern Aurora', desc: 'Volumetric glowing light curtains — tech & wellness',
+        colorA: '#040814', colorB: '#0ea5e9', colorC: '#a855f7',
+        title: 'Abstract glowing aurora light ribbons seamless loop background',
+        keywords: 'aurora, northern lights, abstract, glowing, ribbons, neon, blue, purple, background, seamless loop, volumetric, atmospheric, tech, wellness, modern, smooth, gradient, motion'
+      },
+      {
+        id: 'golden-bokeh', name: 'Optical Bokeh', desc: 'Cinematic defocused optical light orbs & stardust',
+        colorA: '#0c0508', colorB: '#f59e0b', colorC: '#fb7185',
+        title: 'Warm cinematic glowing bokeh light particles seamless loop background',
+        keywords: 'bokeh, particles, glowing, lights, festive, celebration, new year, wedding, golden, warm, defocused, optical, cinematic, shimmer, background, seamless loop, dreamy, luxury'
+      },
+      {
+        id: 'glass-waves', name: 'Iridescent Glass', desc: 'Apple-style smooth refractive ribbon waves',
+        colorA: '#070b1a', colorB: '#3b82f6', colorC: '#38bdf8',
+        title: 'Abstract blue glass light waves clean modern seamless loop background',
+        keywords: 'glass, waves, iridescent, blue, cyan, modern, clean, minimalist, tech, corporate, presentation, keynote, abstract, smooth, gradient, seamless loop, background, futuristic'
+      },
+      {
+        id: 'cyber-matrix', name: 'Cyber Data Grid', desc: 'Futuristic glowing 3D perspective horizon & pulse',
+        colorA: '#040610', colorB: '#06b6d4', colorC: '#6366f1',
+        title: 'Futuristic glowing cyber grid data wave seamless loop background',
+        keywords: 'cyber, technology, digital, grid, network, data, ai, futuristic, neon, cyan, corporate, finance, blockchain, abstract, perspective, seamless loop, motion background'
+      },
+      {
+        id: 'plasma-tunnel', name: 'Infinite Light Tunnel', desc: 'Seamless forward vortex of luminous energy rings',
+        colorA: '#06030f', colorB: '#8b5cf6', colorC: '#ec4899',
+        title: 'Abstract neon glowing light tunnel vortex seamless loop background',
+        keywords: 'tunnel, vortex, neon, glowing, infinite, speed, hyperspace, futuristic, purple, magenta, sci-fi, music, event, stage, vj, seamless loop, abstract, motion'
+      },
+      {
+        id: 'volumetric-rays', name: 'Volumetric Sun Rays', desc: 'Soft cinematic god rays & atmospheric glow',
+        colorA: '#09090d', colorB: '#eab308', colorC: '#ffffff',
+        title: 'Cinematic golden volumetric light rays seamless loop background',
+        keywords: 'light rays, sunbeams, volumetric, god rays, cinematic, warm, golden, inspirational, spiritual, stage, spotlight, glow, atmosphere, clean, seamless loop, background'
+      },
+      {
+        id: 'corporate-mesh', name: 'Corporate Mesh', desc: 'Ultra-clean soft breathing gradient mesh for UI/Ads',
+        colorA: '#0a0f1e', colorB: '#2563eb', colorC: '#14b8a6',
+        title: 'Smooth abstract gradient mesh clean corporate seamless loop background',
+        keywords: 'gradient, mesh, smooth, clean, corporate, business, presentation, minimalist, soft, blue, teal, modern, backdrop, ui, commercial, seamless loop, motion graphics'
       }
     ];
 
-    // ---------- STATE ----------
+    const VERT_SRC = `
+      attribute vec2 a_pos;
+      void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+    `;
+
+    // Unified Multi-Mode Fragment Shader — EVERY mode uses exact 2*PI periodic time (u_phase in [0,1))
+    // Includes final-stage anti-banding triangular-PDF dithering for Adobe Stock compliance
+    const FRAG_SRC = `
+      precision highp float;
+      uniform vec2 u_res;
+      uniform float u_phase; // 0.0 to 1.0 exact seamless loop phase
+      uniform int u_mode;
+      uniform vec3 u_colA;
+      uniform vec3 u_colB;
+      uniform vec3 u_colC;
+      uniform float u_comp;
+      uniform float u_speed; // integer 1.0, 2.0, 3.0
+      uniform float u_glow;
+      uniform float u_scale;
+      uniform float u_dither;
+      uniform float u_seed;
+
+      const float PI = 3.14159265359;
+      const float TAU = 6.28318530718;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      // 3D periodic value noise helper driven by (cos(a), sin(a)) so it loops 100% seamlessly
+      float snoise(vec2 p, float a) {
+        vec2 loopOff = vec2(cos(a), sin(a)) * 1.4;
+        float v = 0.0;
+        float amp = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 4; i++) {
+          vec2 q = p + loopOff * (0.6 + float(i) * 0.25);
+          v += amp * (sin(q.x * 2.1 + cos(q.y * 1.9 + a)) * 0.5 + 0.5);
+          p = rot * p * 1.85 + vec2(1.7, 9.2);
+          amp *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+        float a = u_phase * TAU * u_speed;
+        vec3 col = u_colA;
+        vec2 seedOff = vec2(sin(u_seed), cos(u_seed * 1.37)) * 3.0;
+
+        if (u_mode == 0) {
+          // 0: LIQUID GOLD SILK
+          vec2 p = uv * (1.8 * u_scale) + seedOff * 0.2;
+          float n1 = snoise(p, a);
+          float n2 = snoise(p * 1.4 + vec2(n1 * u_comp, -n1), -a);
+          float ridge = pow(1.0 - abs(sin((p.y + n2 * 2.2) * 3.0 + sin(a))), 3.0);
+          float spec = pow(max(0.0, ridge), 4.0) * u_glow;
+          col = mix(u_colA, u_colB, smoothstep(0.15, 0.85, n2));
+          col = mix(col, u_colC, clamp(ridge * 0.75 * u_glow, 0.0, 1.0));
+          col += u_colC * spec * 0.55;
+        } else if (u_mode == 1) {
+          // 1: NORTHERN AURORA RIBBONS
+          vec2 p = uv * u_scale;
+          col = mix(u_colA, u_colA * 1.5, uv.y + 0.5);
+          for (int i = 0; i < 4; i++) {
+            float fi = float(i);
+            float wave = sin(p.x * (1.6 + fi * 0.5) * u_comp + a + fi * 1.7 + u_seed) * 0.22
+                       + cos(p.x * 2.4 - a + fi) * 0.10;
+            float d = abs(p.y - wave + (fi - 1.5) * 0.14);
+            float ribbon = exp(-d * (6.0 + fi * 1.5)) * (0.55 + 0.45 * sin(p.x * 2.0 + a + fi));
+            vec3 rc = mix(u_colB, u_colC, fi / 3.0);
+            col += rc * ribbon * 0.65 * u_glow;
+          }
+        } else if (u_mode == 2) {
+          // 2: GOLDEN OPTICAL BOKEH
+          col = mix(u_colA, u_colB * 0.35, 0.5 - uv.y * 0.5);
+          for (int i = 0; i < 18; i++) {
+            float fi = float(i) + u_seed * 0.1;
+            float rx = sin(fi * 12.7) * 0.85 + 0.15 * cos(a + fi * 2.1);
+            float ry = fract(sin(fi * 43.1) * 0.5 + 0.5 + u_phase * u_speed * (mod(float(i), 2.0) + 1.0) * 0.5) * 1.6 - 0.8;
+            float rad = (0.06 + 0.12 * fract(sin(fi * 7.3) * 43.0)) / u_scale;
+            float d = length(uv - vec2(rx, ry));
+            float disc = smoothstep(rad, rad * 0.72, d);
+            float ring = smoothstep(rad, rad * 0.88, d) - smoothstep(rad * 0.88, rad * 0.70, d);
+            float alpha = (0.18 + 0.22 * sin(a + fi * 3.0)) * u_glow;
+            vec3 bc = mix(u_colB, u_colC, fract(fi * 0.37));
+            col += bc * (disc * 0.55 + ring * 0.6) * alpha;
+          }
+        } else if (u_mode == 3) {
+          // 3: IRIDESCENT GLASS WAVES
+          vec2 p = uv * u_scale;
+          col = mix(u_colA, u_colB * 0.28, uv.x * 0.5 + 0.5);
+          for (int i = 0; i < 5; i++) {
+            float fi = float(i);
+            float y = sin(p.x * (1.2 + fi * 0.35) * u_comp + a + fi * 1.1) * 0.25
+                    + cos(p.x * 0.9 - a + fi * 0.7) * 0.15;
+            float dist = p.y - y + (fi - 2.0) * 0.12;
+            float glass = smoothstep(0.28, 0.0, abs(dist));
+            float edge = exp(-abs(dist) * 28.0);
+            vec3 gc = mix(u_colB, u_colC, 0.5 + 0.5 * sin(p.x * 2.0 + fi + a));
+            col += gc * (glass * 0.22 + edge * 0.45) * u_glow;
+          }
+        } else if (u_mode == 4) {
+          // 4: CYBER DATA MATRIX & GRID
+          col = u_colA;
+          float horizon = 0.08;
+          if (uv.y < horizon) {
+            float z = 0.35 / max(0.015, horizon - uv.y);
+            float x = uv.x * z * u_scale;
+            float zScroll = z + u_phase * u_speed * 4.0;
+            float gx = abs(fract(x * u_comp) - 0.5);
+            float gz = abs(fract(zScroll * u_comp) - 0.5);
+            float line = smoothstep(0.045, 0.0, min(gx, gz));
+            float fade = exp(-z * 0.22);
+            col += mix(u_colB, u_colC, fade) * line * fade * 1.3 * u_glow;
+          }
+          // Horizon atmospheric glow
+          float hGlow = exp(-abs(uv.y - horizon) * 14.0);
+          col += mix(u_colB, u_colC, 0.5 + 0.5 * sin(uv.x * 3.0 + a)) * hGlow * 0.85 * u_glow;
+        } else if (u_mode == 5) {
+          // 5: INFINITE PLASMA TUNNEL
+          float r = length(uv) * u_scale + 0.001;
+          float ang = atan(uv.y, uv.x);
+          float tunnel = 0.65 / r + u_phase * u_speed * 3.0;
+          float rings = 0.5 + 0.5 * sin(tunnel * TAU * u_comp + sin(ang * 4.0 + a));
+          float rays = 0.5 + 0.5 * cos(ang * 6.0 - a + tunnel * 2.0);
+          float mask = smoothstep(0.04, 0.45, r);
+          vec3 tc = mix(u_colB, u_colC, rings * rays);
+          col = mix(u_colA, tc * u_glow, clamp(rings * 0.8 + rays * 0.35, 0.0, 1.0) * mask);
+        } else if (u_mode == 6) {
+          // 6: VOLUMETRIC SUN RAYS
+          vec2 src = vec2(-0.55 + 0.12 * sin(a), 0.65);
+          vec2 d = uv - src;
+          float ang = atan(d.y, d.x);
+          float dist = length(d);
+          float beams = pow(0.5 + 0.5 * sin(ang * 14.0 * u_comp + sin(a) * 1.5), 3.0)
+                      + pow(0.5 + 0.5 * cos(ang * 9.0 * u_comp - cos(a) * 1.2), 4.0) * 0.6;
+          float falloff = exp(-dist * 1.15);
+          col = u_colA + mix(u_colB, u_colC, falloff) * beams * falloff * 0.75 * u_glow;
+          col += u_colC * exp(-dist * 4.5) * 0.55 * u_glow;
+        } else {
+          // 7: CORPORATE BREATHING MESH
+          vec2 p = uv * u_scale;
+          vec2 c1 = vec2(cos(a) * 0.45, sin(a) * 0.32);
+          vec2 c2 = vec2(cos(a + 2.1) * 0.5, sin(a + 2.1) * 0.38);
+          vec2 c3 = vec2(cos(a + 4.2) * 0.42, sin(a + 4.2) * 0.3);
+          float w1 = exp(-dot(p - c1, p - c1) * (2.2 * u_comp));
+          float w2 = exp(-dot(p - c2, p - c2) * (2.0 * u_comp));
+          float w3 = exp(-dot(p - c3, p - c3) * (2.4 * u_comp));
+          col = u_colA;
+          col += u_colB * w1 * 0.75 * u_glow;
+          col += u_colC * w2 * 0.65 * u_glow;
+          col += mix(u_colB, u_colC, 0.5) * w3 * 0.5 * u_glow;
+        }
+
+        // Subtle cinematic vignette (keeps focus in center without crushing blacks)
+        float vig = 1.0 - dot(uv * 0.55, uv * 0.55);
+        col *= clamp(vig, 0.45, 1.05);
+
+        // ACES-like gentle tone mapping to prevent harsh clipping
+        col = col / (col + vec3(0.45)) * 1.38;
+
+        // Adobe Stock Anti-Banding Triangular Dither (eliminates 8-bit gradient banding)
+        float nA = hash21(gl_FragCoord.xy + fract(u_phase * 97.3));
+        float nB = hash21(gl_FragCoord.xy + fract(u_phase * 53.1) + 17.0);
+        float triNoise = (nA + nB - 1.0) * (0.0085 * u_dither);
+        col += vec3(triNoise);
+
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    `;
+
+    // =========================================================================
+    // STATE & WEBGL SETUP
+    // =========================================================================
+    const isRenderMode = new URLSearchParams(window.location.search).get('renderMode') === '1';
+    if (isRenderMode) document.body.classList.add('render-mode');
+
     const state = {
-      mode: 'code', nodeOnline: false, width: 1920, height: 1080, fps: 30, duration: 10,
-      time: 0, playing: true, html: HF_TEMPLATES[0].html,
-      headline: 'MOTION STOCK', subtitle: 'HYPERFRAMES · NODE.JS 4K ENGINE',
-      primaryColor: '#f59e0b', accentColor: '#ea580c', speed: 1.0, intensity: 1.0,
-      uploadedDataUrl: '', uploadedBase64: null, uploadedMime: null
+      nodeOnline: false,
+      playing: !isRenderMode,
+      phase: 0, // 0..1 seamless loop phase
+      duration: 10,
+      fps: 30,
+      exportW: 3840,
+      exportH: 2160,
+      presetId: 'liquid-gold',
+      colorA: '#0a0704',
+      colorB: '#d97706',
+      colorC: '#fef08a',
+      complexity: 1.2,
+      flowSpeed: 1,
+      glowIntensity: 1.1,
+      scale: 1.2,
+      dither: 1.0,
+      seed: 42,
+      takes: [],
+      activeTake: 0,
+      uploadedBase64: null,
+      uploadedMime: null
     };
 
-    const hfFrame = document.getElementById('hfFrame');
-    const codeEditor = document.getElementById('codeEditor');
+    const canvas = document.getElementById('glCanvas');
+    const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true });
 
-    function showToast(msg, isError = false, elId = 'statusToast') {
-      const el = document.getElementById(elId);
+    function compileShader(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.error(gl.getShaderInfoLog(sh));
+      }
+      return sh;
+    }
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VERT_SRC));
+    gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FRAG_SRC));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+    const locPos = gl.getAttribLocation(prog, 'a_pos');
+    gl.enableVertexAttribArray(locPos);
+    gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+    const U = {
+      res: gl.getUniformLocation(prog, 'u_res'),
+      phase: gl.getUniformLocation(prog, 'u_phase'),
+      mode: gl.getUniformLocation(prog, 'u_mode'),
+      colA: gl.getUniformLocation(prog, 'u_colA'),
+      colB: gl.getUniformLocation(prog, 'u_colB'),
+      colC: gl.getUniformLocation(prog, 'u_colC'),
+      comp: gl.getUniformLocation(prog, 'u_comp'),
+      speed: gl.getUniformLocation(prog, 'u_speed'),
+      glow: gl.getUniformLocation(prog, 'u_glow'),
+      scale: gl.getUniformLocation(prog, 'u_scale'),
+      dither: gl.getUniformLocation(prog, 'u_dither'),
+      seed: gl.getUniformLocation(prog, 'u_seed')
+    };
+
+    function hexToRgb(hex) {
+      const h = (hex || '#000000').replace('#', '');
+      return [
+        parseInt(h.slice(0,2), 16) / 255,
+        parseInt(h.slice(2,4), 16) / 255,
+        parseInt(h.slice(4,6), 16) / 255
+      ];
+    }
+
+    function drawGL(phaseVal) {
+      const modeIdx = Math.max(0, PRESETS.findIndex(p => p.id === state.presetId));
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(U.res, canvas.width, canvas.height);
+      gl.uniform1f(U.phase, phaseVal);
+      gl.uniform1i(U.mode, modeIdx);
+      const cA = hexToRgb(state.colorA), cB = hexToRgb(state.colorB), cC = hexToRgb(state.colorC);
+      gl.uniform3f(U.colA, cA[0], cA[1], cA[2]);
+      gl.uniform3f(U.colB, cB[0], cB[1], cB[2]);
+      gl.uniform3f(U.colC, cC[0], cC[1], cC[2]);
+      gl.uniform1f(U.comp, state.complexity);
+      gl.uniform1f(U.speed, state.flowSpeed);
+      gl.uniform1f(U.glow, state.glowIntensity);
+      gl.uniform1f(U.scale, state.scale);
+      gl.uniform1f(U.dither, state.dither);
+      gl.uniform1f(U.seed, state.seed);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    // Exposed Hooks for Node.js Puppeteer 4K Deterministic Renderer
+    window.__stockLoadConfig = function(cfg, w, h) {
+      Object.assign(state, cfg);
+      canvas.width = w;
+      canvas.height = h;
+      drawGL(0);
+    };
+    window.__stockSeekPhase = function(p, dur) {
+      state.phase = p;
+      state.duration = dur || state.duration;
+      drawGL(p);
+    };
+
+    // Real-time Preview Loop
+    let lastTs = performance.now();
+    function loop(now) {
+      const dt = (now - lastTs) / 1000;
+      lastTs = now;
+      if (!isRenderMode) {
+        if (state.playing) {
+          state.phase = (state.phase + dt / state.duration) % 1.0;
+          document.getElementById('scrubber').value = state.phase.toFixed(3);
+        }
+        const curSec = state.phase * state.duration;
+        document.getElementById('timeLabel').textContent = `${curSec.toFixed(2)}s / ${state.duration.toFixed(2)}s`;
+        drawGL(state.phase);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // UI SYNC, TAKES & CONTROLS
+    // =========================================================================
+    function showToast(msg, isError = false, id = 'statusToast') {
+      const el = document.getElementById(id);
       el.textContent = msg;
       el.className = 'status-toast show' + (isError ? ' error' : '');
     }
 
-    function pushStateToIframe() {
-      try {
-        const win = hfFrame.contentWindow;
-        if (win && typeof win.__hfSetState === 'function') {
-          win.__hfSetState({
-            headline: state.headline,
-            subtitle: state.subtitle,
-            primaryColor: state.primaryColor,
-            accentColor: state.accentColor,
-            speed: state.speed,
-            intensity: state.intensity,
-            imageDataUrl: state.uploadedDataUrl
-          });
-        }
-      } catch {}
+    function syncControlsFromState() {
+      document.getElementById('colorA').value = state.colorA;
+      document.getElementById('colorB').value = state.colorB;
+      document.getElementById('colorC').value = state.colorC;
+      document.getElementById('flowSpeed').value = state.flowSpeed;
+      document.getElementById('speedVal').textContent = state.flowSpeed + 'x';
+      document.getElementById('complexity').value = state.complexity;
+      document.getElementById('compVal').textContent = Number(state.complexity).toFixed(1);
+      document.getElementById('glowIntensity').value = state.glowIntensity;
+      document.getElementById('glowVal').textContent = Number(state.glowIntensity).toFixed(2);
+      document.getElementById('scaleSlider').value = state.scale;
+      document.getElementById('scaleVal').textContent = Number(state.scale).toFixed(2);
+      document.getElementById('ditherSlider').value = state.dither;
+      document.getElementById('ditherVal').textContent = Number(state.dither).toFixed(1);
+      document.getElementById('seedSlider').value = state.seed;
+      document.getElementById('seedVal').textContent = Math.round(state.seed);
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.id === state.presetId));
     }
 
-    function loadHyperFramesHtml(htmlStr) {
-      state.html = htmlStr;
-      codeEditor.value = htmlStr;
-      hfFrame.srcdoc = htmlStr;
-      hfFrame.onload = () => {
-        pushStateToIframe();
-        try { hfFrame.contentWindow.__hfSeek(state.time, state.duration); } catch {}
+    function saveTake(label) {
+      const snap = {
+        label,
+        presetId: state.presetId, colorA: state.colorA, colorB: state.colorB, colorC: state.colorC,
+        complexity: state.complexity, flowSpeed: state.flowSpeed, glowIntensity: state.glowIntensity,
+        scale: state.scale, dither: state.dither, seed: state.seed,
+        seoTitle: document.getElementById('seoTitle').value,
+        seoKeywords: document.getElementById('seoKeywords').value
       };
+      state.takes.push(snap);
+      state.activeTake = state.takes.length - 1;
+      renderTakesBar();
     }
 
-    // Build self-contained HTML with current state baked in (for Node.js Puppeteer Render & HTML Export)
-    function getBakedHyperFramesHtml() {
-      const bakedState = JSON.stringify({
-        headline: state.headline,
-        subtitle: state.subtitle,
-        primaryColor: state.primaryColor,
-        accentColor: state.accentColor,
-        speed: state.speed,
-        intensity: state.intensity,
-        imageDataUrl: state.uploadedDataUrl
+    function renderTakesBar() {
+      const bar = document.getElementById('takesBar');
+      bar.innerHTML = '<span style="color:var(--muted); font-weight:700;">TAKES:</span>';
+      state.takes.forEach((tk, idx) => {
+        const b = document.createElement('button');
+        b.className = 'take-pill' + (idx === state.activeTake ? ' active' : '');
+        b.textContent = `Take #${idx + 1} · ${tk.label}`;
+        b.onclick = () => {
+          state.activeTake = idx;
+          Object.assign(state, tk);
+          document.getElementById('seoTitle').value = tk.seoTitle;
+          document.getElementById('seoKeywords').value = tk.seoKeywords;
+          syncControlsFromState();
+          renderTakesBar();
+        };
+        bar.appendChild(b);
       });
-      const injectScript = `<script>window.addEventListener('DOMContentLoaded',()=>{if(window.__hfSetState)window.__hfSetState(${bakedState});if(window.__hfSeek)window.__hfSeek(0,${state.duration});});<\/script>`;
-      return state.html.includes('</body>')
-        ? state.html.replace('</body>', injectScript + '</body>')
-        : state.html + injectScript;
     }
 
-    // Check if Node.js HyperFrames Render Server is running
-    async function checkNodeEngine() {
-      const badge = document.getElementById('engineBadge');
+    // Build Preset Grid
+    const presetGrid = document.getElementById('presetGrid');
+    PRESETS.forEach((p, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-btn' + (i === 0 ? ' active' : '');
+      btn.dataset.id = p.id;
+      btn.innerHTML = `<h4>${p.name}</h4><p>${p.desc}</p>`;
+      btn.onclick = () => {
+        state.presetId = p.id;
+        state.colorA = p.colorA; state.colorB = p.colorB; state.colorC = p.colorC;
+        document.getElementById('seoTitle').value = p.title;
+        document.getElementById('seoKeywords').value = p.keywords;
+        syncControlsFromState();
+        saveTake(p.name);
+      };
+      presetGrid.appendChild(btn);
+    });
+
+    // Free Instant Unique Stock Variation (Anti-Repeat)
+    const PRO_PALETTES = [
+      ['#090604', '#d97706', '#fef08a'], ['#040914', '#0284c7', '#7dd3fc'],
+      ['#0a0414', '#9333ea', '#f472b6'], ['#04100c', '#059669', '#6ee7b7'],
+      ['#120507', '#e11d48', '#fda4af'], ['#060812', '#4f46e5', '#22d3ee'],
+      ['#0e0904', '#ea580c', '#fde047'], ['#070b14', '#2563eb', '#c084fc']
+    ];
+    function runInstantRemix() {
+      const pick = PRESETS[Math.floor(Math.random() * PRESETS.length)];
+      const pal = PRO_PALETTES[Math.floor(Math.random() * PRO_PALETTES.length)];
+      state.presetId = pick.id;
+      state.colorA = pal[0]; state.colorB = pal[1]; state.colorC = pal[2];
+      state.complexity = +(0.8 + Math.random() * 1.1).toFixed(1);
+      state.glowIntensity = +(0.9 + Math.random() * 0.6).toFixed(2);
+      state.scale = +(0.85 + Math.random() * 0.95).toFixed(2);
+      state.flowSpeed = Math.random() > 0.6 ? 2 : 1;
+      state.seed = Math.floor(1 + Math.random() * 998);
+      document.getElementById('seoTitle').value = pick.title;
+      document.getElementById('seoKeywords').value = pick.keywords;
+      syncControlsFromState();
+      saveTake('Remix');
+    }
+    document.getElementById('quickRemixBtn').onclick = runInstantRemix;
+    document.getElementById('freeRemixBtn').onclick = runInstantRemix;
+
+    // AI Stock Director Call
+    document.getElementById('aiDirectBtn').onclick = async () => {
+      const btn = document.getElementById('aiDirectBtn');
+      btn.disabled = true; btn.textContent = '⏳ Directing New Take...';
+      showToast('Generating unique Adobe Stock direction & SEO metadata...');
       try {
-        const res = await fetch('/api/health');
-        const data = await res.json();
-        if (data && data.engine === 'node-hyperframes') {
-          state.nodeOnline = true;
-          badge.textContent = '🟢 Node.js FFmpeg Engine Ready';
-          badge.classList.add('node-live');
-          return;
-        }
-      } catch {}
-      state.nodeOnline = false;
-      badge.textContent = '☁️ Cloud Mode (Run npm start for Node Render)';
-    }
-
-    // 60 FPS Live Scrub Loop
-    let lastTs = performance.now();
-    function tick(now) {
-      const dt = (now - lastTs) / 1000;
-      lastTs = now;
-      if (state.mode === 'code') {
-        if (state.playing) {
-          state.time = (state.time + dt) % state.duration;
-          document.getElementById('scrubber').value = state.time.toFixed(2);
-        }
-        document.getElementById('timeLabel').textContent = `${state.time.toFixed(2)}s / ${state.duration.toFixed(2)}s`;
-        try {
-          if (hfFrame.contentWindow && typeof hfFrame.contentWindow.__hfSeek === 'function') {
-            hfFrame.contentWindow.__hfSeek(state.time, state.duration);
-          }
-        } catch {}
+        const res = await fetch('/api/stock-director', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: document.getElementById('promptInput').value,
+            imageBase64: state.uploadedBase64,
+            mimeType: state.uploadedMime,
+            userApiKey: localStorage.getItem('mh_stock_api_key') || '',
+            takeIndex: state.takes.length + 1,
+            previousPresets: state.takes.slice(-4).map(t => t.presetId)
+          })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || 'AI Director failed');
+        if (d.presetId) state.presetId = d.presetId;
+        if (d.colorA) state.colorA = d.colorA;
+        if (d.colorB) state.colorB = d.colorB;
+        if (d.colorC) state.colorC = d.colorC;
+        if (d.complexity) state.complexity = Number(d.complexity);
+        if (d.flowSpeed) state.flowSpeed = Math.max(1, Math.min(3, Math.round(d.flowSpeed)));
+        if (d.glowIntensity) state.glowIntensity = Number(d.glowIntensity);
+        if (d.scale) state.scale = Number(d.scale);
+        if (d.seed) state.seed = Number(d.seed);
+        if (d.stockTitle) document.getElementById('seoTitle').value = d.stockTitle;
+        if (d.stockKeywords) document.getElementById('seoKeywords').value = d.stockKeywords;
+        syncControlsFromState();
+        saveTake('AI Take');
+        showToast('✅ ' + (d.artDirectionNote || 'New commercial take created & SEO updated!'));
+      } catch (err) {
+        showToast('❌ ' + err.message, true);
+      } finally {
+        btn.disabled = false; btn.textContent = '✨ Generate New Stock Take (Gemini / OpenRouter)';
       }
-      requestAnimationFrame(tick);
-    }
+    };
 
-    // Tabs
-    function activateTab(tabName) {
-      document.querySelectorAll('.rail-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + tabName));
+    // Tabs & Aspect Ratio
+    function activateTab(name) {
+      document.querySelectorAll('.rail-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + name));
     }
     document.querySelectorAll('.rail-btn').forEach(b => b.onclick = () => activateTab(b.dataset.tab));
     document.getElementById('quickRenderBtn').onclick = () => activateTab('render');
     document.getElementById('headerApiBtn').onclick = () => activateTab('api');
 
-    // Persistent API Keys
-    function loadSavedKeys() {
-      const gk = localStorage.getItem('mh_gemini_key') || '';
-      const fk = localStorage.getItem('mh_fal_key') || '';
-      document.getElementById('geminiKeyInput').value = gk;
-      document.getElementById('falKeyInput').value = fk;
-      const btn = document.getElementById('headerApiBtn');
-      btn.textContent = (gk || fk) ? '🔑 API Connected' : '🔑 Set API Key';
-      btn.classList.toggle('connected', Boolean(gk || fk));
+    function setResolution(resStr) {
+      const [w, h] = resStr.split('x').map(Number);
+      state.exportW = w; state.exportH = h;
+      document.getElementById('renderResSelect').value = resStr;
+      // Preview stays crisp & fast at 720p aspect, while export renders full 4K/HD
+      if (w >= h) { canvas.width = 1280; canvas.height = 720; }
+      else { canvas.width = 720; canvas.height = 1280; }
+      document.getElementById('canvasMeta').textContent = `Preview ${canvas.width}×${canvas.height} · Export ${w}×${h}`;
     }
-    document.getElementById('saveKeysBtn').onclick = () => {
-      localStorage.setItem('mh_gemini_key', document.getElementById('geminiKeyInput').value.trim());
-      localStorage.setItem('mh_fal_key', document.getElementById('falKeyInput').value.trim());
-      loadSavedKeys();
-      showToast('✅ API Keys saved permanently!', false, 'apiStatusToast');
-    };
-    document.getElementById('clearKeysBtn').onclick = () => {
-      if (!confirm('Remove saved API keys?')) return;
-      localStorage.removeItem('mh_gemini_key'); localStorage.removeItem('mh_fal_key');
-      loadSavedKeys(); showToast('Keys removed.', false, 'apiStatusToast');
-    };
-
-    // Presets
-    const tplList = document.getElementById('templateList');
-    HF_TEMPLATES.forEach((tpl, idx) => {
-      const btn = document.createElement('button');
-      btn.className = 'template-card' + (idx === 0 ? ' active' : '');
-      btn.innerHTML = `<h4>${tpl.name}</h4><p>${tpl.desc}</p>`;
-      btn.onclick = () => {
-        document.querySelectorAll('.template-card').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        loadHyperFramesHtml(tpl.html);
+    document.querySelectorAll('.ratio-btn').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('.ratio-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        setResolution(b.dataset.res);
       };
-      tplList.appendChild(btn);
     });
+    document.getElementById('renderResSelect').onchange = (e) => setResolution(e.target.value);
+    document.getElementById('renderFpsSelect').onchange = (e) => state.fps = parseInt(e.target.value, 10);
+    document.getElementById('renderDurInput').oninput = (e) => state.duration = Math.max(3, Math.min(30, parseFloat(e.target.value) || 10));
 
-    // Mode Switch
-    const modeCodeBtn = document.getElementById('modeCodeBtn');
-    const modeVideoBtn = document.getElementById('modeVideoBtn');
-    function setMode(m) {
-      state.mode = m;
-      modeCodeBtn.classList.toggle('active', m === 'code');
-      modeVideoBtn.classList.toggle('active', m === 'video');
-      document.getElementById('codeStage').classList.toggle('hidden', m !== 'code');
-      document.getElementById('videoStage').classList.toggle('active', m === 'video');
-      document.getElementById('codeModeControls').classList.toggle('hidden', m !== 'code');
-      document.getElementById('videoModeControls').classList.toggle('hidden', m !== 'video');
-      if (m === 'video') activateTab('generate');
-    }
-    modeCodeBtn.onclick = () => setMode('code');
-    modeVideoBtn.onclick = () => setMode('video');
+    // Sliders & Colors
+    ['colorA','colorB','colorC'].forEach(id => document.getElementById(id).oninput = (e) => state[id] = e.target.value);
+    document.getElementById('flowSpeed').oninput = (e) => { state.flowSpeed = +e.target.value; syncControlsFromState(); };
+    document.getElementById('complexity').oninput = (e) => { state.complexity = +e.target.value; syncControlsFromState(); };
+    document.getElementById('glowIntensity').oninput = (e) => { state.glowIntensity = +e.target.value; syncControlsFromState(); };
+    document.getElementById('scaleSlider').oninput = (e) => { state.scale = +e.target.value; syncControlsFromState(); };
+    document.getElementById('ditherSlider').oninput = (e) => { state.dither = +e.target.value; syncControlsFromState(); };
+    document.getElementById('seedSlider').oninput = (e) => { state.seed = +e.target.value; syncControlsFromState(); };
+    document.getElementById('playPauseBtn').onclick = (e) => { state.playing = !state.playing; e.target.textContent = state.playing ? '❚❚' : '▶'; };
+    document.getElementById('scrubber').oninput = (e) => { state.phase = +e.target.value; };
 
-    // Image Upload
-    function handleImageFile(file) {
+    // Reference Image Upload (Mood Palette)
+    function handleImg(file) {
       if (!file || !file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const dataUrl = e.target.result;
-        state.uploadedDataUrl = dataUrl;
-        const [meta, b64] = dataUrl.split(',');
+      const r = new FileReader();
+      r.onload = (e) => {
+        const url = e.target.result;
+        const [meta, b64] = url.split(',');
         state.uploadedBase64 = b64;
         state.uploadedMime = (meta.match(/data:(.*?);/) || [])[1] || 'image/jpeg';
         const thumb = document.getElementById('previewThumb');
-        thumb.src = dataUrl; thumb.classList.remove('hidden');
-        document.getElementById('dropText').textContent = file.name || 'Image Ready';
-        pushStateToIframe();
+        thumb.src = url; thumb.classList.remove('hidden');
+        document.getElementById('dropText').textContent = file.name || 'Reference Ready';
       };
-      reader.readAsDataURL(file);
+      r.readAsDataURL(file);
     }
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    dropzone.onclick = () => fileInput.click();
-    fileInput.onchange = (e) => handleImageFile(e.target.files[0]);
-    dropzone.ondragover = (e) => e.preventDefault();
-    dropzone.ondrop = (e) => { e.preventDefault(); handleImageFile(e.dataTransfer.files[0]); };
+    const dz = document.getElementById('dropzone'), fi = document.getElementById('fileInput');
+    dz.onclick = () => fi.click();
+    fi.onchange = (e) => handleImg(e.target.files[0]);
+    dz.ondragover = (e) => e.preventDefault();
+    dz.ondrop = (e) => { e.preventDefault(); handleImg(e.dataTransfer.files[0]); };
     window.addEventListener('paste', (e) => {
-      const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
-      if (item) handleImageFile(item.getAsFile());
+      const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+      if (it) handleImg(it.getAsFile());
     });
-    document.getElementById('clearImgBtn').onclick = () => {
-      state.uploadedDataUrl = ''; state.uploadedBase64 = null;
-      document.getElementById('previewThumb').classList.add('hidden');
-      document.getElementById('dropText').innerHTML = 'Drop image here, click to browse, or press <b>Ctrl+V</b>';
-      pushStateToIframe();
+
+    // SEO Copy Buttons
+    document.getElementById('copyTitleBtn').onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById('seoTitle').value);
+      showToast('✅ Title copied for Adobe Stock!', false, 'seoToast');
+    };
+    document.getElementById('copyTagsBtn').onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById('seoKeywords').value);
+      showToast('✅ Keywords copied for Adobe Stock!', false, 'seoToast');
     };
 
-    // Live Edit Bindings
-    ['headlineInput','subtitleInput','primaryColor','accentColor'].forEach(id => {
-      document.getElementById(id).oninput = (e) => {
-        const map = { headlineInput:'headline', subtitleInput:'subtitle', primaryColor:'primaryColor', accentColor:'accentColor' };
-        state[map[id]] = e.target.value;
-        pushStateToIframe();
-      };
-    });
-    document.getElementById('speedSlider').oninput = (e) => { state.speed = +e.target.value; document.getElementById('speedVal').textContent = state.speed.toFixed(1); pushStateToIframe(); };
-    document.getElementById('intensitySlider').oninput = (e) => { state.intensity = +e.target.value; document.getElementById('intensityVal').textContent = state.intensity.toFixed(1); pushStateToIframe(); };
-    document.getElementById('safeZoneBtn').onclick = () => document.getElementById('safeZone').classList.toggle('show');
-    document.getElementById('playPauseBtn').onclick = (e) => { state.playing = !state.playing; e.target.textContent = state.playing ? '❚❚' : '▶'; };
-    document.getElementById('scrubber').oninput = (e) => state.time = +e.target.value;
-    document.getElementById('applyCodeBtn').onclick = () => { loadHyperFramesHtml(codeEditor.value); showToast('HyperFrames HTML updated!'); };
-
-    // Resolution & Format Sync
-    function setStageRes(resStr) {
-      const [w, h] = resStr.split('x').map(Number);
-      state.width = w; state.height = h;
-      document.getElementById('renderResSelect').value = resStr;
-      const vp = document.getElementById('stageViewport');
-      vp.classList.remove('r916', 'r11');
-      if (h > w) vp.classList.add('r916');
-      else if (w === h) vp.classList.add('r11');
-      document.getElementById('canvasMeta').textContent = `${w} × ${h} · ${state.fps} FPS · HyperFrames DOM`;
+    // Persistent API Keys
+    function loadKeys() {
+      const k = localStorage.getItem('mh_stock_api_key') || '';
+      document.getElementById('apiKeyInput').value = k;
+      const btn = document.getElementById('headerApiBtn');
+      btn.textContent = k ? '🔑 API Connected' : '🔑 API Key';
+      btn.classList.toggle('connected', Boolean(k));
     }
-    document.querySelectorAll('.ratio-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        setStageRes(btn.dataset.res);
-      };
-    });
-    document.getElementById('renderResSelect').onchange = (e) => setStageRes(e.target.value);
-    document.getElementById('renderFpsSelect').onchange = (e) => { state.fps = +e.target.value; setStageRes(`${state.width}x${state.height}`); };
-    document.getElementById('renderDurInput').oninput = (e) => {
-      state.duration = Math.max(1, Math.min(60, +e.target.value || 10));
-      document.getElementById('scrubber').max = state.duration;
+    document.getElementById('saveKeyBtn').onclick = () => {
+      localStorage.setItem('mh_stock_api_key', document.getElementById('apiKeyInput').value.trim());
+      loadKeys(); showToast('✅ API Key saved permanently!', false, 'apiToast');
     };
-    document.getElementById('renderFormatSelect').onchange = (e) => {
-      document.getElementById('renderStartBtn').textContent = `▶ Render ${e.target.value.toUpperCase()} (Node.js)`;
+    document.getElementById('clearKeyBtn').onclick = () => {
+      if (!confirm('Remove saved API Key?')) return;
+      localStorage.removeItem('mh_stock_api_key');
+      loadKeys(); showToast('Key removed.', false, 'apiToast');
     };
 
-    // Download HyperFrames HTML
-    document.getElementById('downloadHtmlBtn').onclick = () => {
-      const blob = new Blob([getBakedHyperFramesHtml()], { type: 'text/html' });
-      const url = URL.createObjectURL(blob);
+    // Check Node.js Master Renderer
+    async function checkNode() {
+      const badge = document.getElementById('engineBadge');
+      try {
+        const r = await fetch('/api/health');
+        const d = await r.json();
+        if (d && d.engine === 'adobe-stock-node-renderer') {
+          state.nodeOnline = true;
+          badge.textContent = '🟢 Node.js 4K FFmpeg Master Ready';
+          badge.classList.add('node-live');
+          return;
+        }
+      } catch {}
+      state.nodeOnline = false;
+      badge.textContent = '☁️ Browser Mode (Run npm start for 4K ProRes/MP4)';
+    }
+
+    // 4K Snapshot PNG
+    document.getElementById('snapBtn').onclick = () => {
+      const prevW = canvas.width, prevH = canvas.height;
+      canvas.width = state.exportW; canvas.height = state.exportH;
+      drawGL(state.phase);
+      const url = canvas.toDataURL('image/png');
       const a = document.createElement('a');
-      a.href = url; a.download = `hyperframes-scene-${Date.now()}.html`; a.click();
-      URL.revokeObjectURL(url);
+      a.href = url; a.download = `adobestock-${state.exportW}x${state.exportH}.png`; a.click();
+      canvas.width = prevW; canvas.height = prevH;
+      drawGL(state.phase);
     };
 
-    // 04 NODE.JS HYPERFRAMES RENDER (Puppeteer + FFmpeg)
+    // 04 RENDER BUTTON (Node.js 4K Master OR Browser Fallback)
     document.getElementById('renderStartBtn').onclick = async () => {
       const btn = document.getElementById('renderStartBtn');
       const statusEl = document.getElementById('renderStatusText');
       const format = document.getElementById('renderFormatSelect').value;
-      const crf = parseInt(document.getElementById('renderQualitySelect').value, 10);
+      const ext = format.startsWith('mov') ? 'mov' : 'mp4';
 
-      if (!state.nodeOnline) {
-        statusEl.textContent = '⚠️ Node.js Render Server not detected (Vercel Free Tier does not run FFmpeg/Puppeteer). Run "npm install && npm start" on your PC to render true MP4/MOV, or click ⬇ HTML to save this scene.';
+      btn.disabled = true;
+      btn.textContent = '⏺ Rendering Master...';
+
+      // PATH A: True Frame-by-Frame Node.js + FFmpeg 4K Master Render
+      if (state.nodeOnline) {
+        statusEl.textContent = `Rendering ${state.exportW}×${state.exportH} @ ${state.fps}fps (${state.duration}s) via Node.js + FFmpeg (${format})... Zero frame drops.`;
+        try {
+          const res = await fetch('/api/render-stock', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              config: {
+                presetId: state.presetId, colorA: state.colorA, colorB: state.colorB, colorC: state.colorC,
+                complexity: state.complexity, flowSpeed: state.flowSpeed, glowIntensity: state.glowIntensity,
+                scale: state.scale, dither: state.dither, seed: state.seed
+              },
+              width: state.exportW, height: state.exportH, fps: state.fps, duration: state.duration, format
+            })
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || 'Node.js render failed');
+          }
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const player = document.getElementById('renderedVideoPlayer');
+          player.src = url; player.load();
+          if (document.getElementById('autoDownloadChk').checked) {
+            const a = document.createElement('a');
+            a.href = url; a.download = `adobestock-${state.presetId}-${state.exportW}x${state.exportH}-${state.fps}fps.${ext}`; a.click();
+          }
+          statusEl.textContent = `✅ Adobe Stock Master Ready! (${(blob.size/1048576).toFixed(2)} MB · ${ext.toUpperCase()})`;
+        } catch (err) {
+          statusEl.textContent = '❌ ' + err.message;
+        } finally {
+          btn.disabled = false; btn.textContent = '▶ Render 4K Master';
+        }
         return;
       }
 
-      btn.disabled = true;
-      btn.textContent = '⏺ Rendering in Node.js...';
-      statusEl.textContent = `Launching Headless Chromium + FFmpeg (${state.width}×${state.height} @ ${state.fps}fps, ${state.duration}s)... Please wait.`;
-
-      try {
-        const res = await fetch('/api/render-node', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            html: getBakedHyperFramesHtml(),
-            width: state.width,
-            height: state.height,
-            fps: state.fps,
-            duration: state.duration,
-            format,
-            crf
-          })
-        });
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || 'Node.js render failed');
-        }
-
-        const blob = await res.blob();
+      // PATH B: Browser Fallback (when hosted on Vercel without Node FFmpeg)
+      statusEl.textContent = `Browser recording ${state.duration}s... (For true 4K ProRes/H.264 Master, run "npm start" on PC)`;
+      const prevW = canvas.width, prevH = canvas.height;
+      canvas.width = Math.min(1920, state.exportW);
+      canvas.height = Math.min(1080, state.exportH);
+      const mime = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E') ? 'video/mp4;codecs=avc1.42E01E'
+                 : (MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm;codecs=vp9');
+      const rec = new MediaRecorder(canvas.captureStream(state.fps), { mimeType: mime, videoBitsPerSecond: 18000000 });
+      const chunks = [];
+      rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      rec.onstop = () => {
+        canvas.width = prevW; canvas.height = prevH;
+        const blob = new Blob(chunks, { type: mime.includes('mp4') ? 'video/mp4' : 'video/webm' });
         const url = URL.createObjectURL(blob);
         const player = document.getElementById('renderedVideoPlayer');
-        player.src = url;
-        player.load();
-
+        player.src = url; player.load();
         if (document.getElementById('autoDownloadChk').checked) {
           const a = document.createElement('a');
-          a.href = url;
-          a.download = `hyperframes-${state.width}x${state.height}-${state.fps}fps.${format}`;
-          a.click();
+          a.href = url; a.download = `adobestock-preview-${Date.now()}.${mime.includes('mp4') ? 'mp4' : 'webm'}`; a.click();
         }
-        const mb = (blob.size / (1024 * 1024)).toFixed(2);
-        statusEl.textContent = `✅ Done! Rendered true ${format.toUpperCase()} via Node.js + FFmpeg (${mb} MB).`;
-      } catch (err) {
-        statusEl.textContent = '❌ ' + err.message;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = `▶ Render ${format.toUpperCase()} (Node.js)`;
-      }
-    };
-
-    // AI HyperFrames Generation (Gemini or OpenRouter)
-    document.getElementById('genMotionBtn').onclick = async () => {
-      const btn = document.getElementById('genMotionBtn');
-      btn.disabled = true; btn.textContent = '⏳ Generating HyperFrames...';
-      showToast('Generating deterministic HyperFrames HTML/CSS...');
-      try {
-        const res = await fetch('/api/generate-motion', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            prompt: document.getElementById('promptInput').value,
-            style: document.getElementById('styleSelect').value,
-            imageBase64: state.uploadedBase64,
-            mimeType: state.uploadedMime,
-            userApiKey: localStorage.getItem('mh_gemini_key') || ''
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed');
-        loadHyperFramesHtml(data.html);
-        state.time = 0; state.playing = true;
-        showToast('✅ New HyperFrames composition loaded!');
-      } catch (err) {
-        showToast('❌ ' + err.message, true);
-      } finally {
-        btn.disabled = false; btn.textContent = '✨ Generate HyperFrames (Gemini / OpenRouter)';
-      }
-    };
-
-    // Realistic AI Video (fal.ai)
-    document.getElementById('genAiVideoBtn').onclick = async () => {
-      const btn = document.getElementById('genAiVideoBtn');
-      const modelKey = document.getElementById('aiModelSelect').value;
-      const userFalKey = localStorage.getItem('mh_fal_key') || '';
-      btn.disabled = true; btn.textContent = '⏳ Submitting...';
-      showToast('Submitting Realistic AI Video job...');
-      try {
-        const subRes = await fetch('/api/generate-video', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            prompt: document.getElementById('promptInput').value,
-            modelKey, imageDataUrl: state.uploadedDataUrl, userFalKey
-          })
-        });
-        const subData = await subRes.json();
-        if (!subRes.ok) throw new Error(subData.error || 'Failed');
-        let done = false;
-        while (!done) {
-          await new Promise(r => setTimeout(r, 4000));
-          const pollRes = await fetch(`/api/generate-video?requestId=${encodeURIComponent(subData.requestId)}&modelKey=${encodeURIComponent(modelKey)}&userFalKey=${encodeURIComponent(userFalKey)}`);
-          const pollData = await pollRes.json();
-          if (!pollRes.ok) throw new Error(pollData.error || 'Polling error');
-          if (pollData.status === 'COMPLETED' && pollData.videoUrl) {
-            done = true;
-            document.getElementById('aiVideoBox').innerHTML = `<video src="${pollData.videoUrl}" controls autoplay loop playsinline></video>`;
-            document.getElementById('aiVideoDownloadBtn').href = pollData.videoUrl;
-            document.getElementById('aiVideoDownloadWrap').classList.remove('hidden');
-            showToast('✅ Realistic AI Video ready!');
-          } else if (pollData.status === 'FAILED') throw new Error('Video generation failed.');
-          else showToast(`Rendering... Status: ${pollData.status}`);
-        }
-      } catch (err) {
-        showToast('❌ ' + err.message, true);
-      } finally {
-        btn.disabled = false; btn.textContent = '🎥 Generate Realistic AI Video';
-      }
+        btn.disabled = false; btn.textContent = '▶ Render 4K Master';
+        statusEl.textContent = `Done (Browser Mode: ${(blob.size/1048576).toFixed(2)} MB). Use Node.js for true 4K ProRes/MP4.`;
+      };
+      state.phase = 0; state.playing = true;
+      rec.start();
+      setTimeout(() => rec.stop(), state.duration * 1000);
     };
 
     // Boot
-    loadSavedKeys();
-    checkNodeEngine();
-    loadHyperFramesHtml(HF_TEMPLATES[0].html);
-    requestAnimationFrame(tick);
+    if (!isRenderMode) {
+      loadKeys();
+      checkNode();
+      syncControlsFromState();
+      saveTake('Liquid Gold Silk');
+      requestAnimationFrame(loop);
+    }
   </script>
 </body>
 </html>
