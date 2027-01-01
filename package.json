@@ -1,7 +1,7 @@
 {
-  "name": "motionhero-hyperframes-studio",
-  "version": "3.0.0",
-  "description": "MotionHero Pro v3 \u2014 HyperFrames HTML/CSS/GSAP + Node.js (Puppeteer & FFmpeg) MP4/MOV Render Engine",
+  "name": "motionhero-adobe-stock-pro",
+  "version": "1.0.0",
+  "description": "MotionHero Adobe Stock Pro Edition \u2014 4K Seamless-Loop WebGL/GLSL Motion Studio + Node.js FFmpeg (H.264 MP4 & ProRes 422 HQ MOV) Renderer",
   "type": "module",
   "scripts": {
     "start": "node server.js",
