@@ -2,7 +2,7 @@ const MODEL_ENDPOINTS = {
   'wan-i2v': 'fal-ai/wan-i2v',
   'kling-i2v': 'fal-ai/kling-video/v1.6/standard/image-to-video',
   'ltx-t2v': 'fal-ai/ltx-video',
-  'wan-t2v': 'fal-ai/wan-t2v'
+  'wan-t2v': 'fal-ai/wan/v2.1/1.3b/text-to-video'
 };
 
 export default async function handler(req, res) {
